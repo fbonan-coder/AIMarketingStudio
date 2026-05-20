@@ -1,0 +1,72 @@
+import { useRef, useEffect } from 'react';
+import { PLATFORM_META } from '../constants';
+import type { PlatformId } from '../types';
+
+interface Props {
+  content: string;
+  onChange: (text: string) => void;
+  platform: PlatformId;
+  length: number;
+}
+
+export default function PlatformEditor({ content, onChange, platform, length }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastExternal = useRef('');
+
+  useEffect(() => {
+    if (!ref.current) return;
+    if (content !== lastExternal.current) {
+      lastExternal.current = content || '';
+      if (ref.current.innerText !== (content || '')) {
+        ref.current.innerText = content || '';
+      }
+    }
+  }, [content]);
+
+  const handleInput = () => {
+    if (!ref.current) return;
+    const text = ref.current.innerText;
+    lastExternal.current = text;
+    onChange(text);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData('text/plain');
+    document.execCommand('insertText', false, text);
+  };
+
+  const text = content || '';
+  const chars = text.length;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const targetUnit = platform === 'x' ? 'car.' : 'mots';
+  const currentValue = platform === 'x' ? chars : words;
+  const pct = Math.min(100, (currentValue / Math.max(length, 1)) * 100);
+  const isEmpty = text.length === 0;
+
+  return (
+    <div className="ed-shell">
+      <div
+        ref={ref}
+        className={`rich-ed ${isEmpty ? 'is-empty' : ''}`}
+        contentEditable
+        suppressContentEditableWarning
+        onInput={handleInput}
+        onPaste={handlePaste}
+        data-placeholder="Le résultat apparaîtra ici…"
+      />
+      <div className="ed-meta">
+        <div className="ed-meta-row">
+          <span className="ed-count">{words} mots · {chars} car.</span>
+          <span className="ed-target">cible : {length} {targetUnit}</span>
+        </div>
+        <div className="ed-progress">
+          <div
+            className="ed-progress-bar"
+            style={{ width: `${pct}%`, background: PLATFORM_META[platform].accent }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

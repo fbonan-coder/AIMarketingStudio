@@ -1,0 +1,21 @@
+/*
+  # Add published_at column to posts
+
+  1. Modified Tables
+    - `posts`
+      - Added `published_at` (bigint, nullable) - timestamp in ms when post was published
+
+  2. Notes
+    - Nullable column, only populated when a post moves to 'publie' status
+    - No default value since publication time is set explicitly by the app
+*/
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'posts' AND column_name = 'published_at'
+  ) THEN
+    ALTER TABLE posts ADD COLUMN published_at bigint DEFAULT NULL;
+  END IF;
+END $$;
